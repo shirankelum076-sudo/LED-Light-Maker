@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LED letter sign maker</title>
+<meta name="claude:search" content="A 3D channel-letter designer for LED signs. Type a word or logo text, pick a font, weight, italic, size, letter spacing and slant, and see the hollow letters with a translucent front lid and a back lid in a live 3D view. Export print-ready STL files for 3D printing each shell and lid.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#6b655d,#a39c92);--line:light-dark(#d6d1c9,#36312b);--acc:#c8371e;--ok:light-dark(#2d7a3e,#6fcf83)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.05}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;padding:16px 20px 12px}
+header h1{font-size:clamp(24px,4vw,34px);font-weight:700}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:0;border-top:1px solid var(--line);min-height:calc(100vh - 70px)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#stage{order:-1}}
+</style>
+<header><h1>LED letter sign maker</h1><p>Hollow channel letters with a light-through front lid and a back lid, ready to print.</p></header>
+<main>
+<style>
+#side{background:var(--panel);border-right:1px solid var(--line);padding:16px 18px 28px;display:flex;flex-direction:column;gap:18px;overflow:auto;max-height:calc(100vh - 70px)}
+@media(max-width:820px){#side{max-height:none;border-right:0}}
+#side h2{font-size:15px;font-weight:700;margin-bottom:8px;color:var(--acc)}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label.full{grid-column:1/-1}
+input[type=number],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-size:16px;min-height:44px;width:100%}
+textarea{resize:vertical;min-height:70px;font-weight:600}
+.chk{flex-direction:row;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.btn{min-height:44px;border-radius:6px;border:1px solid var(--ink);background:transparent;padding:8px 12px;cursor:pointer;font-weight:600;font-size:15px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+input[type=file]{font-size:14px;color:var(--mute)}
+</style>
+<aside id="side">
+<section>
+<h2>Text</h2>
+<div class="g">
+<label class="full">Sign text (new line for a second row)<textarea id="text" rows="2">MOLDIX</textarea></label>
+<label class="full">Font<select id="font"></select></label>
+<label>Weight<select id="weight"></select></label>
+<label class="chk" style="align-self:end"><input type="checkbox" id="italic">Italic</label>
+<label class="chk"><input type="checkbox" id="upper">ALL CAPS</label>
+<label>Align<select id="align"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></label>
+<label class="full">Or use your own font (.ttf, .otf, .woff)<input type="file" id="upload" accept=".ttf,.otf,.woff"></label>
+</div>
+</section>
+<section>
+<h2>Size and style</h2>
+<div class="g">
+<label>Letter height, mm<input type="number" id="height" value="100" min="10" max="1000" step="5"></label>
+<label>Letter spacing, mm<input type="number" id="spacing" value="6" min="-50" max="200" step="1"></label>
+<label>Line gap, mm<input type="number" id="lineGap" value="25" min="0" max="500" step="1"></label>
+<label>Slant, degrees<input type="number" id="slant" value="0" min="-30" max="30" step="1"></label>
+<label class="full">Thicken strokes, mm<input type="number" id="bold" value="0" min="0" max="15" step="0.5"></label>
+</div>
+<p class="note">Letter height is the capital height. Thickening widens thin fonts so LEDs and walls fit.</p>
+</section>
+<section>
+<h2>Construction</h2>
+<div class="g">
+<label>Depth, mm<input type="number" id="depth" value="35" min="5" max="200" step="1"></label>
+<label>Wall, mm<input type="number" id="wall" value="1.6" min="0.4" max="10" step="0.1"></label>
+<label>Front lid, mm<input type="number" id="front" value="0.8" min="0.2" max="5" step="0.1"></label>
+<label>Back lid, mm<input type="number" id="back" value="2" min="0.4" max="10" step="0.1"></label>
+<label>Lid plug height, mm<input type="number" id="plugH" value="3" min="0" max="20" step="0.5"></label>
+<label>Lid plug width, mm<input type="number" id="plugW" value="1.6" min="0.4" max="6" step="0.1"></label>
+<label>Wire hole ⌀, mm<input type="number" id="hole" value="6" min="0" max="30" step="0.5"></label>
+<label class="full">Lid fit<select id="fit"><option value="0.1">Tight, 0.10 mm (well-tuned printer)</option><option value="0.2" selected>Snug press-fit, 0.20 mm</option><option value="0.3">Easy fit, 0.30 mm</option><option value="0.4">Loose, for glue, 0.40 mm</option><option value="custom">Custom</option></select></label>
+<label>Front lid gap, mm<input type="number" id="tolF" value="0.2" min="0" max="1" step="0.05"></label>
+<label>Back lid gap, mm<input type="number" id="tolB" value="0.2" min="0" max="1" step="0.05"></label>
+<label>Bed width, mm<input type="number" id="bedW" value="300" min="50" max="1000" step="10"></label>
+<label>Bed depth, mm<input type="number" id="bedD" value="300" min="50" max="1000" step="10"></label>
+</div>
+<p class="note">Each lid has a plug ring that press-fits inside the walls. Print the front lid in white or natural filament. The hole goes in the back lid; set it to 0 for none.</p>
+</section>
+<section>
+<h2>Fit preview</h2>
+<style>
+#sec{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+#sec text{font:12px "Schibsted Grotesk",sans-serif;fill:var(--ink)}
+#fitmsg{font-size:14px;margin:8px 0 0}
+#fitmsg.warn{color:var(--acc)}
+</style>
+<svg id="sec" viewBox="0 0 340 290" role="img" aria-label="Cross-section of one wall with the front and back lids"></svg>
+<p id="fitmsg"></p>
+<p class="note">Cross-section through one wall. The gaps are drawn wider than real so you can see them.</p>
+<button class="btn" id="xtest" style="width:100%;margin-top:10px">Download fit-test print (ZIP)</button>
+<p class="note">A small L-shaped wall plus six test lids with gaps from 0.10 to 0.35 mm, using your wall and plug settings. Print it, find the lid that presses in firmly, and use that gap. Write each gap on its lid as it comes off the bed; the file names show which is which.</p>
+</section>
+<section>
+<h2>Export for printing</h2>
+<div class="g">
+<button class="btn main full" id="xzip" style="grid-column:1/-1">All parts, one file each (ZIP)</button>
+<button class="btn" id="xshell">Walls STL</button>
+<button class="btn" id="xfront">Front lids STL</button>
+<button class="btn" id="xback" style="grid-column:1/-1">Back lids STL</button>
+</div>
+<p class="note" id="xmsg">Files come laid flat in print orientation: front lids face down, so the visible face prints smooth on the bed.</p>
+</section>
+</aside>
+
+<style>
+#stage{position:relative;display:flex;flex-direction:column;background:#1c1a18;color:#eeeae4;min-height:420px}
+#view{flex:1;min-height:52vh;position:relative}
+#view canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+#status{position:absolute;left:16px;top:14px;font-size:14px;color:#cfc8bd;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 16px;border-top:1px solid #36312b;background:#211e1b}
+.bar label{flex-direction:row;align-items:center;gap:8px;color:#cfc8bd;font-size:14px;min-height:44px}
+.bar input[type=range]{width:140px;accent-color:var(--acc)}
+.bar input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.bar input[type=color]{width:44px;height:32px;border:0;background:none;padding:0}
+#info{padding:14px 16px 20px;background:#211e1b;border-top:1px solid #36312b}
+#sum{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:10px}
+#sum b{display:block;font-size:26px;line-height:1.1}
+#sum span{font-size:13px;color:#a39c92}
+#parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.pt{border:1px solid #36312b;border-radius:6px;padding:7px 9px;font-size:13px;color:#cfc8bd}
+.pt.bad{border-color:var(--acc)}
+.pt i{font-style:normal;color:#ff8a73}
+</style>
+<section id="stage">
+<div id="view"><div id="status">Loading 3D view…</div></div>
+<div class="bar">
+<label>Explode<input type="range" id="explode" min="0" max="80" value="0"></label>
+<label><input type="checkbox" id="sShell" checked>Walls</label>
+<label><input type="checkbox" id="sFront" checked>Front lid</label>
+<label><input type="checkbox" id="sBack" checked>Back lid</label>
+<label><input type="checkbox" id="cut">Cut in half</label>
+<label>Cut height<input type="range" id="cutY" min="5" max="95" value="50"></label>
+<label><input type="checkbox" id="lit" checked>Light on</label>
+<label>Light<input type="color" id="glow" value="#fff4dc"></label>
+<label>Walls<input type="color" id="wallCol" value="#34343a"></label>
+</div>
+<div id="info"><div id="sum"></div><div id="parts"></div></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+{
+// Core geometry: text -> channel-letter parts (shell, front lid, back lid). Units: mm.
+function buildSign(THREE, C, font, o) {
+  const S = 1000; // clipper integer scale (1 unit = 1 micron)
+  const warn = [];
+
+  // ---- layout text ----
+  const upm = font.unitsPerEm;
+  let capU = font.tables.os2 && font.tables.os2.sCapHeight;
+  if (!capU) { const bb = font.charToGlyph('H').getBoundingBox(); capU = bb.y2 || upm * 0.7; }
+  const fs = o.height * upm / capU;
+  const k = fs / upm;
+  const slant = Math.tan((o.slant || 0) * Math.PI / 180);
+  const text = o.upper ? o.text.toUpperCase() : o.text;
+  const lines = text.split('\n');
+  const laid = lines.map(line => {
+    const gl = font.stringToGlyphs(line);
+    let x = 0; const placed = [];
+    gl.forEach((g, i) => {
+      if (i > 0) x += font.getKerningValue(gl[i - 1], g) * k;
+      placed.push({ g, x });
+      x += g.advanceWidth * k + o.spacing;
+    });
+    return { placed, w: gl.length ? x - o.spacing : 0 };
+  });
+  const maxW = Math.max(0, ...laid.map(l => l.w));
+  const raw = o.rawPaths ? o.rawPaths.map(p => p.map(q => ({ X: Math.round(q[0] * S), Y: Math.round(q[1] * S) }))) : [];
+  if (!o.rawPaths) laid.forEach((l, li) => {
+    const off = o.align === 'center' ? (maxW - l.w) / 2 : o.align === 'right' ? maxW - l.w : 0;
+    const by = -li * (o.height + o.lineGap);
+    l.placed.forEach(({ g, x }) => flatten(g.getPath(x + off, 0, fs).commands, by, raw));
+  });
+  if (!raw.length) return { parts: [], warn: ['Type some text to start.'] };
+
+  function flatten(cmds, by, out) {
+    let cur = [], px = 0, py = 0;
+    const P = (x, y) => { const yy = by - y; cur.push({ X: Math.round((x + yy * slant) * S), Y: Math.round(yy * S) }); };
+    const n = (...pts) => { let d = 0; for (let i = 2; i < pts.length; i += 2) d += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]); return Math.min(40, Math.max(3, Math.ceil(d / 0.8))); };
+    const end = () => { if (cur.length > 2) out.push(cur); cur = []; };
+    for (const c of cmds) {
+      if (c.type === 'M') { end(); px = c.x; py = c.y; P(px, py); }
+      else if (c.type === 'L') { px = c.x; py = c.y; P(px, py); }
+      else if (c.type === 'Q') {
+        const m = n(px, py, c.x1, c.y1, c.x, c.y);
+        for (let i = 1; i <= m; i++) { const t = i / m, u = 1 - t; P(u * u * px + 2 * u * t * c.x1 + t * t * c.x, u * u * py + 2 * u * t * c.y1 + t * t * c.y); }
+        px = c.x; py = c.y;
+      } else if (c.type === 'C') {
+        const m = n(px, py, c.x1, c.y1, c.x2, c.y2, c.x, c.y);
+        for (let i = 1; i <= m; i++) {
+          const t = i / m, u = 1 - t;
+          P(u * u * u * px + 3 * u * u * t * c.x1 + 3 * u * t * t * c.x2 + t * t * t * c.x,
+            u * u * u * py + 3 * u * u * t * c.y1 + 3 * u * t * t * c.y2 + t * t * t * c.y);
+        }
+        px = c.x; py = c.y;
+      } else if (c.type === 'Z') end();
+    }
+    end();
+  }
+
+  // ---- clipper helpers ----
+  const clean = p => C.Clipper.CleanPolygons(p, 0.01 * S);
+  function boolTree(a, b, type) {
+    const c = new C.Clipper();
+    c.AddPaths(a, C.PolyType.ptSubject, true);
+    if (b) c.AddPaths(b, C.PolyType.ptClip, true);
+    const t = new C.PolyTree();
+    c.Execute(type, t, C.PolyFillType.pftNonZero, C.PolyFillType.pftNonZero);
+    return t;
+  }
+  const flat = t => C.Clipper.PolyTreeToPaths(t);
+  function offset(paths, d) {
+    if (!d) return paths;
+    const co = new C.ClipperOffset(2, 0.05 * S);
+    co.AddPaths(paths, C.JoinType.jtRound, C.EndType.etClosedPolygon);
+    const sol = new C.Paths(); co.Execute(sol, d * S); return sol;
+  }
+  const diff = (a, b) => boolTree(a, b, C.ClipType.ctDifference);
+  function comps(tree) {
+    const out = [];
+    const walk = node => node.Childs().forEach(ou => {
+      const c = [ou.Contour()];
+      ou.Childs().forEach(h => { c.push(h.Contour()); walk(h); });
+      out.push(c);
+    });
+    walk(tree); return out;
+  }
+  function shapes(tree) {
+    const V = p => p.map(q => new THREE.Vector2(q.X / S, q.Y / S));
+    const out = [];
+    const walk = node => node.Childs().forEach(ou => {
+      const s = new THREE.Shape(V(ou.Contour()));
+      ou.Childs().forEach(h => { s.holes.push(new THREE.Path(V(h.Contour()))); walk(h); });
+      out.push(s);
+    });
+    walk(tree); return out;
+  }
+  const ext = (tree, h) => {
+    const sh = shapes(tree);
+    return sh.length ? new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 1, steps: 1 }) : null;
+  };
+  const area = ps => ps.reduce((a, p) => a + C.Clipper.Area(p), 0) / (S * S);
+
+  // ---- outline: union + embolden ----
+  let outline = flat(boolTree(clean(raw), null, C.ClipType.ctUnion));
+  if (o.bold) outline = flat(boolTree(offset(outline, o.bold), null, C.ClipType.ctUnion));
+  const list = comps(boolTree(outline, null, C.ClipType.ctUnion))
+    .filter(c => area(c) > 4)
+    .map(c => { const b = C.JS.BoundsOfPaths(c, 1); return { c, b }; })
+    .sort((a, b) => { const ca = (a.b.top + a.b.bottom) / 2, cb = (b.b.top + b.b.bottom) / 2, th = o.height * S * 0.6;
+      return cb - ca > th ? 1 : ca - cb > th ? -1 : a.b.left - b.b.left; });
+
+  const D = o.depth, F = o.front, B = o.back, P = o.plugH, w = o.wall, pw = o.plugW, r = o.hole / 2;
+  const parts = list.map(({ c, b }, i) => {
+    const pw_ = [];
+    const inner = offset(c, -w);
+    if (!inner.length || area(inner) < 1) pw_.push('strokes thinner than 2× wall, this letter prints solid');
+    const shell = ext(diff(c, inner), D);
+    const mkPlug = g => { const a = offset(c, -(w + g)), b2 = offset(c, -(w + g + pw)); return a.length && P > 0 ? ext(diff(a, b2), P) : null; };
+    const plugF = mkPlug(o.tolF), plugB = mkPlug(o.tolB);
+    if (P > 0 && (!plugF || !plugB)) pw_.push('too thin for a lid plug, glue the lids instead');
+    const plate = ext(boolTree(c, null, C.ClipType.ctUnion), F);
+    let backTree = boolTree(c, null, C.ClipType.ctUnion);
+    if (r > 0) {
+      const safe = offset(c, -(w + o.tolB + pw + r + 1));
+      if (safe.length) {
+        // choose the vertex furthest from the edge, by insetting again until it vanishes
+        let best = safe, d = 1;
+        while (d < 60) { const t = offset(safe, -d); if (!t.length) break; best = t; d += 1; }
+        const big = best.reduce((m, p) => Math.abs(C.Clipper.Area(p)) > Math.abs(C.Clipper.Area(m)) ? p : m, best[0]);
+        let cx = 0, cy = 0; big.forEach(p => { cx += p.X; cy += p.Y; }); cx /= big.length; cy /= big.length;
+        const pt = { X: Math.round(cx), Y: Math.round(cy) };
+        const ok = C.Clipper.PointInPolygon(pt, big) !== 0 ? pt : big[0];
+        const circ = []; for (let a = 0; a < 32; a++) circ.push({ X: Math.round(ok.X + Math.cos(a / 32 * 6.2832) * r * S), Y: Math.round(ok.Y + Math.sin(a / 32 * 6.2832) * r * S) });
+        backTree = diff(c, [circ]);
+      } else pw_.push('no room for the wire hole');
+    }
+    const backPlate = ext(backTree, B);
+    const bw = (b.right - b.left) / S, bh = (b.bottom - b.top) / S;
+    return {
+      i, w: bw, h: bh, warn: pw_, fits: Math.max(bw, bh) <= Math.max(o.bedW, o.bedD) && Math.min(bw, bh) <= Math.min(o.bedW, o.bedD),
+      shell, front: { plate, plug: plugF }, back: { plate: backPlate, plug: plugB },
+      ledMM: Math.round(inner.reduce((a, p) => { let L = 0; for (let j = 0; j < p.length; j++) { const q = p[(j + 1) % p.length]; L += Math.hypot(q.X - p[j].X, q.Y - p[j].Y); } return a + L; }, 0) / S)
+    };
+  });
+  const all = C.JS.BoundsOfPaths(outline, 1);
+  return { parts, warn, size: { w: (all.right - all.left) / S, h: (all.bottom - all.top) / S } };
+}
+
+
+
+const $ = id => document.getElementById(id);
+const FONTS = [
+  ['Roboto', 'roboto', [400, 700, 900], true],
+  ['Montserrat', 'montserrat', [400, 600, 800, 900], true],
+  ['Poppins', 'poppins', [400, 600, 800], true],
+  ['Oswald', 'oswald', [400, 600, 700], false],
+  ['Bebas Neue', 'bebas-neue', [400], false],
+  ['Anton', 'anton', [400], false],
+  ['Playfair Display', 'playfair-display', [400, 700, 900], true],
+  ['Abril Fatface', 'abril-fatface', [400], false],
+  ['Righteous', 'righteous', [400], false],
+  ['Comfortaa', 'comfortaa', [400, 700], false],
+  ['Lobster', 'lobster', [400], false],
+  ['Pacifico', 'pacifico', [400], false],
+  ['Great Vibes', 'great-vibes', [400], false]
+];
+const custom = {}; // name -> font
+const cache = {};
+$('font').innerHTML = FONTS.map((f, i) => `<option value="${i}">${f[0]}</option>`).join('');
+$('font').value = '1';
+function fillWeights() {
+  const f = FONTS[+$('font').value];
+  const box = $('weight'), it = $('italic');
+  if (!f) { box.innerHTML = '<option>Regular</option>'; box.disabled = it.disabled = true; return; }
+  const keep = box.value;
+  box.innerHTML = f[2].map(w => `<option value="${w}">${({400:'Regular',600:'Semibold',700:'Bold',800:'Extra bold',900:'Black'})[w]}</option>`).join('');
+  box.value = f[2].includes(+keep) ? keep : String(f[2][f[2].length > 1 ? f[2].length - 1 : 0]);
+  box.disabled = f[2].length < 2; it.disabled = !f[3]; if (!f[3]) it.checked = false;
+}
+fillWeights();
+$('weight').value = '800';
+
+async function getFont() {
+  const v = $('font').value;
+  if (custom[v]) return custom[v];
+  const f = FONTS[+v], w = $('weight').value, st = $('italic').checked && f[3] ? 'italic' : 'normal';
+  const url = `https://cdn.jsdelivr.net/npm/@fontsource/${f[1]}@5/files/${f[1]}-latin-${w}-${st}.woff`;
+  if (!cache[url]) cache[url] = fetch(url).then(r => { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(b => opentype.parse(b));
+  return cache[url];
+}
+$('upload').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const font = opentype.parse(await file.arrayBuffer());
+    const key = 'c' + Object.keys(custom).length;
+    custom[key] = font;
+    const op = document.createElement('option'); op.value = key; op.textContent = 'Your font: ' + file.name;
+    $('font').appendChild(op); $('font').value = key; fillWeights(); rebuild();
+  } catch (err) { status('That font file could not be read. Try a .ttf or .otf.'); }
+});
+
+// ---------- 3D ----------
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1c1a18');
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 20000);
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2622, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-300, 500, 700); scene.add(sun);
+const wallBack = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#2a2724', roughness: .95 }));
+scene.add(wallBack);
+const mShell = new THREE.MeshStandardMaterial({ color: '#1f1f22', roughness: .55, metalness: .1 });
+const mFront = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: .6, transparent: true, opacity: .97, emissive: '#fff4dc', emissiveIntensity: .6 });
+const mBack = new THREE.MeshStandardMaterial({ color: '#77716a', roughness: .8 });
+const root = new THREE.Group(); scene.add(root);
+let model = null, fitDone = false, fitInfo = null;
+
+function size() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(view);
+function loop() { ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); }
+loop();
+function status(t) { $('status').textContent = t || ''; }
+
+function opts() {
+  const n = id => +$(id).value || 0;
+  return { text: $('text').value, upper: $('upper').checked, align: $('align').value, height: Math.max(5, n('height')), spacing: n('spacing'), lineGap: n('lineGap'), slant: n('slant'), bold: n('bold'),
+    depth: Math.max(2, n('depth')), wall: Math.max(.2, n('wall')), front: Math.max(.1, n('front')), back: Math.max(.1, n('back')), plugH: n('plugH'), plugW: Math.max(.2, n('plugW')), tolF: n('tolF'), tolB: n('tolB'), hole: n('hole'), bedW: n('bedW'), bedD: n('bedD') };
+}
+
+function clearRoot() {
+  root.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+  root.clear();
+}
+function place() {
+  if (!model) return;
+  const o = model.o, e = +$('explode').value;
+  for (const m of root.children) {
+    const u = m.userData;
+    m.position.z = u.z + (u.kind === 'front' ? e : u.kind === 'back' ? -e : 0);
+    m.visible = $({ shell: 'sShell', front: 'sFront', back: 'sBack' }[u.kind]).checked;
+  }
+}
+function paint() {
+  const on = $('lit').checked;
+  mFront.emissive.set($('glow').value); mFront.emissiveIntensity = on ? .6 : 0;
+  mShell.color.set($('wallCol').value);
+  scene.background.set(on ? '#121110' : '#1c1a18');
+}
+
+let seq = 0;
+async function rebuild() {
+  const my = ++seq;
+  status('Building letters…');
+  let font;
+  try { font = await getFont(); } catch (err) { status('Could not load that font. Check your connection or pick another.'); return; }
+  if (my !== seq) return;
+  const o = opts();
+  let res;
+  try { res = buildSign(THREE, ClipperLib, font, o); } catch (err) { status('Could not build these letters. Try other settings.'); console.error(err); return; }
+  clearRoot();
+  const add = (g, kind, z) => { if (!g) return; const m = new THREE.Mesh(g, kind === 'shell' ? mShell : kind === 'front' ? mFront : mBack); m.userData = { kind, z }; root.add(m); };
+  res.parts.forEach(p => {
+    add(p.shell, 'shell', 0);
+    add(p.front.plate, 'front', o.depth);
+    if (p.front.plug) add(p.front.plug, 'front', o.depth - o.plugH);
+    add(p.back.plate, 'back', -o.back);
+    if (p.back.plug) add(p.back.plug, 'back', 0);
+  });
+  model = { res, o };
+  place(); paint(); cutUpdate();
+  // backdrop + camera
+  const bb = new THREE.Box3().setFromObject(root);
+  const c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3());
+  wallBack.scale.set(s.x * 8 + 2000, s.y * 8 + 2000, 1); wallBack.position.set(c.x, c.y, -o.back - 25);
+  if (!fitDone && isFinite(s.x)) {
+    const d = Math.max(s.x / cam.aspect, s.y) / (2 * Math.tan(cam.fov * Math.PI / 360)) * 1.35 + s.z;
+    cam.position.set(c.x - d * .25, c.y + d * .18, d); ctl.target.copy(c); ctl.update(); fitDone = true;
+    fitInfo = { c: c.clone(), d };
+  } else ctl.target.lerp(c, 1);
+  status(res.parts.length ? '' : (res.warn[0] || 'Nothing to show.'));
+  info(res, o);
+}
+
+function info(res, o) {
+  const ps = res.parts, big = ps.filter(p => !p.fits).length;
+  const led = ps.reduce((a, p) => a + p.ledMM, 0);
+  $('sum').innerHTML = [
+    [`${res.size.w ? Math.round(res.size.w) : 0} × ${res.size.h ? Math.round(res.size.h) : 0} mm`, 'sign size'],
+    [ps.length, ps.length === 1 ? 'letter piece' : 'letter pieces'],
+    [ps.length * 3, 'parts to print'],
+    [(led / 1000).toFixed(2) + ' m', 'inside wall length'],
+    [big ? big + ' too big' : 'All fit', `${o.bedW} × ${o.bedD} mm bed`]
+  ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+  $('parts').innerHTML = ps.map((p, i) => `<div class="pt${p.fits ? '' : ' bad'}">#${i + 1} · ${Math.round(p.w)} × ${Math.round(p.h)} mm${p.fits ? '' : '<br><i>Larger than the bed: split it in your slicer or CAD</i>'}${p.warn.map(w => '<br><i>' + w.replace(/^./, c => c.toUpperCase()) + '</i>').join('')}</div>`).join('');
+}
+
+// ---------- export ----------
+const exporter = new STLExporter();
+function partGroup(p, kind, o) {
+  const g = new THREE.Group();
+  const m = (geo, z) => { if (!geo) return; const x = new THREE.Mesh(geo); x.position.z = z; g.add(x); };
+  if (kind === 'shell') m(p.shell, 0);
+  if (kind === 'back') { m(p.back.plate, 0); m(p.back.plug, o.back); }
+  if (kind === 'front') {
+    const inner = new THREE.Group();
+    const add = (geo, z) => { if (!geo) return; const x = new THREE.Mesh(geo); x.position.z = z; inner.add(x); };
+    add(p.front.plate, o.depth); add(p.front.plug, o.depth - o.plugH);
+    inner.rotation.x = Math.PI; inner.position.z = o.depth + o.front; g.add(inner);
+  }
+  g.updateMatrixWorld(true);
+  return g;
+}
+const stl = g => exporter.parse(g, { binary: true }).buffer;
+let dl = null;
+const btns = ['xzip', 'xshell', 'xfront', 'xback', 'xtest'];
+btns.forEach(b => $(b).disabled = true);
+let tries = 0;
+const fallback = () => { dl = 'browser'; btns.forEach(b => $(b).disabled = false); };
+(function hookDl() {
+  if (!window.claude?.use) { if (++tries < 4) setTimeout(hookDl, 400); else fallback(); return; }
+  window.claude.use('downloads').then(d => { dl = d; if (d) btns.forEach(b => $(b).disabled = false); else $('xmsg').textContent = 'Saving files is not available in this view. Open the page in claude.ai to export.'; }).catch(() => {});
+})();
+async function save(name, data) {
+  if (!dl) return;
+  if (dl === 'browser') {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    $('xmsg').textContent = 'Downloaded ' + name + '.'; return;
+  }
+  try { await dl.save({ filename: name, data }); $('xmsg').textContent = 'Saved ' + name + '.'; }
+  catch (e) { $('xmsg').textContent = e && e.code === 'declined' ? 'Save cancelled.' : 'Could not save the file (' + (e && e.code || 'error') + ').'; }
+}
+const base = () => ($('text').value.trim().replace(/[^A-Za-z0-9]+/g, '_').slice(0, 24) || 'sign');
+function kindFile(kind) {
+  if (!model) return;
+  const all = new THREE.Group();
+  model.res.parts.forEach(p => all.add(partGroup(p, kind, model.o)));
+  all.updateMatrixWorld(true);
+  save(`${base()}_${({ shell: 'walls', front: 'front_lids', back: 'back_lids' })[kind]}.stl`, stl(all));
+}
+$('xshell').onclick = () => kindFile('shell');
+$('xfront').onclick = () => kindFile('front');
+$('xback').onclick = () => kindFile('back');
+$('xzip').onclick = async () => {
+  if (!model) return;
+  $('xmsg').textContent = 'Packing files…';
+  const z = new JSZip();
+  model.res.parts.forEach((p, i) => ['shell', 'front', 'back'].forEach(k => {
+    z.file(`${String(i + 1).padStart(2, '0')}_${({ shell: 'walls', front: 'front_lid', back: 'back_lid' })[k]}.stl`, stl(partGroup(p, k, model.o)));
+  }));
+  save(`${base()}_parts.zip`, await z.generateAsync({ type: 'blob' }));
+};
+
+
+// ---------- cut view ----------
+const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+renderer.localClippingEnabled = true;
+function cutUpdate() {
+  const on = $('cut').checked;
+  for (const m of [mShell, mFront, mBack]) { m.clippingPlanes = on ? [clip] : []; m.side = on ? THREE.DoubleSide : THREE.FrontSide; m.needsUpdate = true; }
+  if (!model) return;
+  const bb = new THREE.Box3().setFromObject(root);
+  clip.constant = bb.min.y + (bb.max.y - bb.min.y) * (+$('cutY').value / 100);
+}
+
+// ---------- 2D fit section ----------
+function section() {
+  const n = id => Math.max(0, +$(id).value || 0);
+  const D = Math.max(2, n('depth')), F = Math.max(.1, n('front')), B = Math.max(.1, n('back')), P = n('plugH'), w = Math.max(.2, n('wall')), pw = Math.max(.2, n('plugW')), gF = n('tolF'), gB = n('tolB');
+  const top = 22, H = 236, vy = H / (D + F + B);          // vertical scale, true to depth
+  const gx = g => Math.max(g * 40, g > 0 ? 3 : 0);          // gaps drawn exaggerated
+  const sx = 14, x0 = 40;                                   // horizontal mm -> px
+  const wallX = x0, wallW = w * sx, inX = wallX + wallW;
+  const Y = mm => top + mm * vy;                            // mm from the front face down
+  const r = (x, y, wd, h, f, s) => `<rect x="${x}" y="${y}" width="${Math.max(wd, .5)}" height="${Math.max(h, .5)}" fill="${f}" ${s ? `stroke="${s}"` : ''}/>`;
+  const lbl = (x, y, t, a = 'start') => `<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+  const lineTo = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#a39c92" stroke-width="1"/>`;
+  const plateW = 300 - x0;
+  let s = '';
+  // front lid plate + plug
+  s += r(wallX, Y(0), plateW, F * vy, '#f4efe2', '#bdb5a6');
+  const fpx = inX + gx(gF);
+  if (P > 0) s += r(fpx, Y(F), pw * sx, P * vy, '#f4efe2', '#bdb5a6');
+  // wall
+  s += r(wallX, Y(F), wallW, D * vy, '#34343a');
+  // back lid plate + plug
+  s += r(wallX, Y(F + D), plateW, B * vy, '#77716a');
+  const bpx = inX + gx(gB);
+  if (P > 0) s += r(bpx, Y(F + D) - P * vy, pw * sx, P * vy, '#77716a');
+  // LED strip on back lid
+  s += r(bpx + pw * sx + 24, Y(F + D) - 4, 60, 4, '#c8371e');
+  s += lbl(bpx + pw * sx + 54, Y(F + D) - 9, 'LED strip', 'middle');
+  // labels
+  s += lbl(x0 + plateW, Y(0) - 6, `Front lid ${F} mm`, 'end');
+  s += lbl(x0 + plateW, Y(F + D + B) + 16, `Back lid ${B} mm`, 'end');
+  s += lineTo(wallX + wallW / 2, Y(F + D / 2), 150, Y(F + D / 2)) + lbl(154, Y(F + D / 2) + 4, `Wall ${w} mm, depth ${D} mm`);
+  if (P > 0) {
+    s += lineTo(fpx + pw * sx, Y(F + P / 2), 150, Y(F + P / 2) + 14) + lbl(154, Y(F + P / 2) + 18, `Gap ${gF.toFixed(2)} · plug ${pw} × ${P} mm`);
+    s += lineTo(bpx + pw * sx, Y(F + D) - P * vy / 2, 150, Y(F + D) - P * vy / 2 - 26) + lbl(154, Y(F + D) - P * vy / 2 - 22, `Gap ${gB.toFixed(2)} · plug ${pw} × ${P} mm`);
+  }
+  $('sec').innerHTML = s;
+  const msgs = [];
+  for (const [nm, g] of [['Front', gF], ['Back', gB]]) {
+    if (g < 0.1) msgs.push(`${nm} gap under 0.10 mm will likely not go in.`);
+    else if (g > 0.35) msgs.push(`${nm} gap over 0.35 mm will be loose; plan to glue it.`);
+  }
+  if (P === 0) msgs.push('Plug height is 0, so the lids have no plug and must be glued.');
+  if (P > D / 2) msgs.push('Plugs are taller than half the depth; they may hit each other.');
+  $('fitmsg').className = msgs.length ? 'warn' : '';
+  $('fitmsg').textContent = msgs.join(' ') || 'Fit looks sensible. Check it with the fit-test print first.';
+}
+
+// ---------- fit test print ----------
+$('xtest').onclick = async () => {
+  const o = opts();
+  const L = [[0, 0], [40, 0], [40, 14], [16, 14], [16, 30], [0, 30]];
+  const gaps = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35];
+  $('xmsg').textContent = 'Building fit test…';
+  const z = new JSZip();
+  const base0 = Object.assign({}, o, { rawPaths: [L], text: '', depth: 10, hole: 0, bold: 0, tolB: 0.2 });
+  let font; try { font = await getFont(); } catch (e) { $('xmsg').textContent = 'Font not loaded yet, try again.'; return; }
+  const w0 = buildSign(THREE, ClipperLib, font, Object.assign({}, base0, { tolF: 0.2 }));
+  if (!w0.parts.length) { $('xmsg').textContent = 'Could not build the fit test.'; return; }
+  z.file('fit_test_walls.stl', stl(partGroup(w0.parts[0], 'shell', base0)));
+  for (const g of gaps) {
+    const ob = Object.assign({}, base0, { tolF: g });
+    const r = buildSign(THREE, ClipperLib, font, ob);
+    if (r.parts[0]) z.file(`fit_test_lid_gap_${g.toFixed(2)}.stl`, stl(partGroup(r.parts[0], 'front', ob)));
+  }
+  save('lid_fit_test.zip', await z.generateAsync({ type: 'blob' }));
+};
+
+// ---------- wiring ----------
+let t;
+const later = () => { clearTimeout(t); t = setTimeout(rebuild, 220); };
+['text', 'upper', 'align', 'height', 'spacing', 'lineGap', 'slant', 'bold', 'depth', 'wall', 'front', 'back', 'plugH', 'plugW', 'tolF', 'tolB', 'hole', 'bedW', 'bedD', 'weight', 'italic']
+  .forEach(id => $(id).addEventListener('input', later));
+$('font').addEventListener('change', () => { fillWeights(); rebuild(); });
+['explode', 'sShell', 'sFront', 'sBack'].forEach(id => $(id).addEventListener('input', place));
+['lit', 'glow', 'wallCol'].forEach(id => $(id).addEventListener('input', paint));
+['cut', 'cutY'].forEach(id => $(id).addEventListener('input', cutUpdate));
+$('cut').addEventListener('change', () => { if ($('cut').checked && fitInfo) { const { c, d } = fitInfo; cam.position.set(c.x - d * .15, c.y + d * .75, d * .55); ctl.target.copy(c); ctl.update(); } });
+$('fit').addEventListener('input', () => { const v = $('fit').value; if (v !== 'custom') { $('tolF').value = v; $('tolB').value = v; } section(); later(); });
+['tolF', 'tolB'].forEach(id => $(id).addEventListener('input', () => { const a = $('tolF').value, b = $('tolB').value; const m = [...$('fit').options].find(x => x.value !== 'custom' && +x.value === +a && +a === +b); $('fit').value = m ? m.value : 'custom'; }));
+['depth', 'wall', 'front', 'back', 'plugH', 'plugW', 'tolF', 'tolB'].forEach(id => $(id).addEventListener('input', section));
+section();
+rebuild();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
